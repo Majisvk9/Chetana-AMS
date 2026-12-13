@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chetana Attendance Portal</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          keyframes: {
+            popIn: {
+              '0%': { opacity: '0', transform: 'scale(0.94) translateY(6px)' },
+              '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+            },
+          },
+          animation: {
+            'pop-in': 'popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+          },
+        },
+      },
+    };
+  </script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+
+  <style>
+    /* Strict SVG icon sizing & alignment across all buttons, badges, and cards */
+    svg.icon-xs {
+      width: 14px;
+      height: 14px;
+      min-width: 14px;
+      min-height: 14px;
+      flex-shrink: 0;
+      display: block;
+    }
+    svg.icon-sm {
+      width: 16px;
+      height: 16px;
+      min-width: 16px;
+      min-height: 16px;
+      flex-shrink: 0;
+      display: block;
+    }
+    svg.icon-md {
+      width: 20px;
+      height: 20px;
+      min-width: 20px;
+      min-height: 20px;
+      flex-shrink: 0;
+      display: block;
+    }
+    svg.icon-lg {
+      width: 28px;
+      height: 28px;
+      min-width: 28px;
+      min-height: 28px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    #camera-reader {
+      border: none !important;
+      border-radius: 0.75rem;
+      overflow: hidden;
+    }
+    #camera-reader video {
+      border-radius: 0.75rem;
+      object-fit: cover;
+    }
+    #camera-reader__dashboard_section_csr button {
+      background: #0f766e !important;
+      color: #ffffff !important;
+      border: none !important;
+      border-radius: 0.5rem !important;
+      padding: 0.45rem 0.9rem !important;
+      font-weight: 600 !important;
+      font-size: 0.8rem !important;
+      cursor: pointer !important;
+      margin: 0.35rem !important;
+    }
+    #camera-reader__dashboard_section_swaplink {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-[#0F172A] antialiased min-h-screen flex flex-col">
+
+  <!-- TOP HEADER -->
+  <header class="bg-white border-b border-[#E2E8F0] sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Brand + Icon -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <span class="w-8 h-8 rounded-lg bg-[#1E3A8A] text-white inline-flex items-center justify-center shrink-0">
+          <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+          </svg>
+        </span>
+        <span class="font-bold text-base tracking-tight text-[#0F172A]">Chetana Attendance Portal</span>
+      </div>
+
+      <!-- Tabs with Icons -->
+      <nav class="flex items-center bg-[#F1F5F9] p-1 rounded-xl gap-1 shrink-0">
+        <button
+          id="tab-checkin"
+          type="button"
+          onclick="switchTab('checkin')"
+          class="inline-flex items-center justify-center gap-1.5 h-8 px-3 sm:px-3.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-[#1E3A8A] shadow-2xs transition-all cursor-pointer shrink-0"
+        >
+          <svg class="icon-sm text-[#0F766E]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z" />
+          </svg>
+          <span>Check-In</span>
+        </button>
+
+        <button
+          id="tab-dashboard"
+          type="button"
+          onclick="switchTab('dashboard')"
+          class="inline-flex items-center justify-center gap-1.5 h-8 px-3 sm:px-3.5 rounded-lg text-xs sm:text-sm font-semibold text-[#475569] hover:text-[#0F172A] transition-all cursor-pointer shrink-0"
+        >
+          <svg class="icon-sm text-[#475569]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+          </svg>
+          <span>Dashboard</span>
+        </button>
+      </nav>
+
+      <!-- Sheet Sync Icon Button -->
+      <button
+        type="button"
+        onclick="openSheetModal()"
+        aria-label="Google Sheets Setup"
+        title="Sheet URL"
+        class="relative w-9 h-9 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#334155] inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+      >
+        <svg class="icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+        </svg>
+        <span id="sheet-indicator" class="w-2 h-2 rounded-full bg-slate-300 absolute top-1.5 right-1.5"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 flex-1 space-y-5">
+
+    <!-- ==================== CHECK-IN VIEW ==================== -->
+    <section id="view-checkin" class="space-y-5">
+
+      <!-- Compact Event Bar -->
+      <div class="bg-white rounded-2xl border border-[#E2E8F0] p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-8 h-8 rounded-lg bg-[#EFF6FF] text-[#1E3A8A] inline-flex items-center justify-center shrink-0">
+            <svg class="icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+            </svg>
+          </span>
+          <span id="locked-event-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#F0FDFA] text-[#0F766E] border border-[#99F6E4] truncate">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#0F766E] shrink-0"></span>
+            <span id="locked-event-text" class="truncate">Monthly Meetup</span>
+          </span>
+          <span id="today-label" class="hidden md:inline text-xs text-[#64748B] font-medium shrink-0"></span>
+        </div>
+
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <input
+            type="text"
+            id="event-input"
+            placeholder="Event name..."
+            class="flex-1 sm:w-56 h-9 px-3 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm font-medium text-[#0F172A] placeholder-slate-400 focus:outline-none focus:border-[#1E3A8A] focus:ring-2 focus:ring-[#1E3A8A]/15"
+          />
+          <button
+            type="button"
+            onclick="applyEvent()"
+            class="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#1E3A8A] hover:bg-[#172554] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
+          >
+            <svg class="icon-xs" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+            </svg>
+            <span>Lock</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Two Side-by-Side Capture Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+        <!-- a) Barcode Card (Auto-Submit) -->
+        <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-lg bg-[#F0FDFA] text-[#0F766E] inline-flex items-center justify-center shrink-0">
+                  <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h1.5v10.5h-1.5V6.75zm4.5 0h.75v10.5h-.75V6.75zm3.75 0h1.5v10.5h-1.5V6.75zm4.5 0h.75v10.5h-.75V6.75zm3 0h1.5v10.5h-1.5V6.75z" />
+                  </svg>
+                </span>
+                <span class="font-bold text-sm text-[#0F172A]">Barcode</span>
+              </div>
+
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F0FDFA] text-[#0F766E] shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#0F766E] animate-pulse shrink-0"></span>
+                Auto
+              </span>
+            </div>
+
+            <input
+              type="text"
+              id="barcode-input"
+              autocomplete="off"
+              autofocus
+              placeholder="Scan barcode..."
+              class="w-full h-12 px-4 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] text-sm font-semibold uppercase text-[#0F172A] placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
+            />
+
+            <!-- Camera & Sample Code Buttons -->
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                id="cam-toggle-btn"
+                onclick="toggleCamera()"
+                class="flex-1 h-9 px-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#1E293B] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <svg class="icon-xs text-[#0F766E]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+                </svg>
+                <span id="cam-btn-label">Camera</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="openSampleCodes()"
+                class="flex-1 h-9 px-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#1E293B] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <svg class="icon-xs text-[#1E3A8A]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5z" />
+                </svg>
+                <span>Samples</span>
+              </button>
+            </div>
+
+            <!-- Live Camera Panel -->
+            <div id="camera-panel" class="hidden rounded-xl bg-[#0F172A] p-2.5 space-y-2">
+              <div class="flex items-center justify-between text-[11px] text-slate-300 px-1">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-teal-400 animate-ping shrink-0"></span>
+                  <span id="camera-status-text">Camera</span>
+                </span>
+                <button type="button" onclick="stopCamera()" class="text-rose-300 hover:text-rose-200 font-semibold cursor-pointer">Close</button>
+              </div>
+              <div id="camera-reader" class="w-full"></div>
+              <video id="camera-fallback-video" class="hidden w-full max-h-56 rounded-xl bg-black object-cover" autoplay playsinline muted></video>
+            </div>
+          </div>
+
+          <!-- Quick Example Scan Chip (C0001) -->
+          <div class="flex items-center gap-1.5 flex-wrap pt-1 border-t border-[#F1F5F9]">
+            <button type="button" onclick="quickBarcodeScan('C0001')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#F8FAFC] hover:bg-[#EFF6FF] text-[#334155] hover:text-[#1E3A8A] border border-[#E2E8F0] transition-colors cursor-pointer">C0001</button>
+          </div>
+        </div>
+
+        <!-- b) Manual ID Card -->
+        <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-lg bg-[#EFF6FF] text-[#1E3A8A] inline-flex items-center justify-center shrink-0">
+                  <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                  </svg>
+                </span>
+                <span class="font-bold text-sm text-[#0F172A]">Manual ID</span>
+              </div>
+
+              <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#64748B] shrink-0">
+                <svg class="icon-xs" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 7.5l3 2.25-3 2.25m4.5 0h3M5.25 20.25h13.5A2.25 2.25 0 0021 18V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v12a2.25 2.25 0 002.25 2.25z" />
+                </svg>
+                <span>ID</span>
+              </span>
+            </div>
+
+            <div class="flex gap-2">
+              <input
+                type="text"
+                id="manual-input"
+                list="member-list"
+                autocomplete="off"
+                placeholder="C0001"
+                class="flex-1 h-12 px-4 rounded-xl border border-[#CBD5E1] text-sm font-semibold uppercase text-[#0F172A] placeholder-slate-400 focus:outline-none focus:border-[#1E3A8A] focus:ring-2 focus:ring-[#1E3A8A]/15"
+              />
+              <datalist id="member-list"></datalist>
+              <button
+                type="button"
+                onclick="submitManual()"
+                class="inline-flex items-center justify-center gap-1.5 h-12 px-4 rounded-xl bg-[#1E3A8A] hover:bg-[#172554] text-white text-sm font-semibold transition-colors cursor-pointer shrink-0"
+              >
+                <svg class="icon-sm" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+                <span>Submit</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap pt-1 border-t border-[#F1F5F9]">
+            <button type="button" onclick="quickId('C0001')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#334155] border border-[#E2E8F0] cursor-pointer">C0001</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Event Attendance Table -->
+      <div class="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-sm text-[#0F172A]">Event Log</span>
+            <span id="live-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#F0FDFA] text-[#0F766E]">0</span>
+          </div>
+          <span id="live-event-sub" class="text-xs font-semibold text-[#64748B] truncate max-w-[180px] sm:max-w-xs">Monthly Meetup</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                <th class="py-2.5 px-5">Time</th>
+                <th class="py-2.5 px-5">ID</th>
+                <th class="py-2.5 px-5">Name</th>
+                <th class="py-2.5 px-5">Event</th>
+              </tr>
+            </thead>
+            <tbody id="live-tbody" class="divide-y divide-[#F1F5F9] text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DASHBOARD VIEW ==================== -->
+    <section id="view-dashboard" class="hidden space-y-5">
+
+      <!-- 3 Compact Stat Tiles with Icons -->
+      <div class="grid grid-cols-3 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#64748B] block">Total</span>
+            <span id="stat-total" class="text-2xl font-extrabold text-[#0F172A]">0</span>
+          </div>
+          <span class="w-10 h-10 rounded-xl bg-[#F0FDFA] text-[#0F766E] inline-flex items-center justify-center shrink-0">
+            <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </span>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#64748B] block">Members</span>
+            <span id="stat-members" class="text-2xl font-extrabold text-[#0F172A]">0</span>
+          </div>
+          <span class="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#1E3A8A] inline-flex items-center justify-center shrink-0">
+            <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+            </svg>
+          </span>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#64748B] block">Events</span>
+            <span id="stat-events" class="text-2xl font-extrabold text-[#0F172A]">0</span>
+          </div>
+          <span class="w-10 h-10 rounded-xl bg-[#F1F5F9] text-[#334155] inline-flex items-center justify-center shrink-0">
+            <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+            </svg>
+          </span>
+        </div>
+      </div>
+
+      <!-- Filter & Export Bar -->
+      <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 space-y-3.5">
+        <div class="flex flex-col lg:flex-row lg:items-center gap-2.5">
+          <!-- Report Mode: Records vs Member Count -->
+          <select
+            id="dash-report-type"
+            onchange="renderDashboard()"
+            class="h-10 px-3 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm font-semibold bg-[#F8FAFC] text-[#0F172A] focus:outline-none focus:border-[#1E3A8A] lg:w-44"
+          >
+            <option value="RECORDS">Records</option>
+            <option value="MEMBER_COUNT">Member Count</option>
+          </select>
+
+          <!-- Event Dropdown -->
+          <select
+            id="dash-event"
+            onchange="renderDashboard()"
+            class="h-10 px-3 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm font-medium bg-white text-[#0F172A] focus:outline-none focus:border-[#1E3A8A] lg:w-48"
+          >
+            <option value="ALL">All Events</option>
+          </select>
+
+          <!-- Member Search -->
+          <input
+            type="text"
+            id="dash-member"
+            oninput="renderDashboard()"
+            placeholder="Member ID / Name..."
+            class="h-10 px-3 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm bg-white text-[#0F172A] placeholder-slate-400 focus:outline-none focus:border-[#1E3A8A] flex-1"
+          />
+
+          <!-- Period Selector -->
+          <select
+            id="dash-period"
+            onchange="toggleCustomDates()"
+            class="h-10 px-3 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm font-medium bg-white text-[#0F172A] focus:outline-none focus:border-[#1E3A8A] lg:w-36"
+          >
+            <option value="ALL">All</option>
+            <option value="YEAR">Year</option>
+            <option value="CUSTOM">Custom</option>
+          </select>
+
+          <!-- Action Icons: Reset, Excel, PDF -->
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="resetFilters()"
+              title="Reset"
+              aria-label="Reset"
+              class="h-10 w-10 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#334155] inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              <svg class="icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              onclick="exportExcel()"
+              class="h-10 px-3.5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
+            >
+              <svg class="icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+              </svg>
+              <span>Excel</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="exportPDF()"
+              class="h-10 px-3.5 rounded-xl bg-[#1E3A8A] hover:bg-[#172554] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
+            >
+              <svg class="icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+              </svg>
+              <span>PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom Date Range Inputs -->
+        <div id="custom-range-box" class="hidden pt-3 border-t border-[#F1F5F9] flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-[#64748B]">From</span>
+            <input type="date" id="date-from" onchange="renderDashboard()" class="h-9 px-3 rounded-xl border border-[#E2E8F0] text-xs bg-white focus:outline-none focus:border-[#1E3A8A]" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-[#64748B]">To</span>
+            <input type="date" id="date-to" onchange="renderDashboard()" class="h-9 px-3 rounded-xl border border-[#E2E8F0] text-xs bg-white focus:outline-none focus:border-[#1E3A8A]" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Filtered Attendance Table -->
+      <div class="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead id="dash-thead">
+              <tr class="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                <th class="py-2.5 px-5">Date</th>
+                <th class="py-2.5 px-5">Time</th>
+                <th class="py-2.5 px-5">ID</th>
+                <th class="py-2.5 px-5">Name</th>
+                <th class="py-2.5 px-5">Event</th>
+              </tr>
+            </thead>
+            <tbody id="dash-tbody" class="divide-y divide-[#F1F5F9] text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- CENTER POP-UP MODAL -->
+  <div
+    id="popup-modal"
+    onclick="closePopup()"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-2xs"
+  >
+    <div
+      onclick="event.stopPropagation()"
+      class="bg-white w-full max-w-xs rounded-3xl p-6 text-center shadow-2xl border border-[#E2E8F0] animate-pop-in space-y-3.5"
+    >
+      <div id="popup-icon" class="w-14 h-14 rounded-full mx-auto inline-flex items-center justify-center bg-[#F0FDFA] text-[#0F766E]">
+        <svg class="icon-lg" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+        </svg>
+      </div>
+
+      <div>
+        <span id="popup-tag" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F0FDFA] text-[#0F766E]">
+          Present
+        </span>
+        <h3 id="popup-name" class="text-xl font-extrabold text-[#0F172A] mt-1.5">Aarav Sharma</h3>
+        <p id="popup-id" class="text-xs font-bold text-[#64748B] mt-0.5">MEM-101</p>
+      </div>
+
+      <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-xs text-[#475569] space-y-1">
+        <div id="popup-event" class="font-semibold text-[#0F172A] truncate">Monthly Meetup</div>
+        <div id="popup-meta" class="text-[11px] text-[#64748B]">07:32 PM</div>
+      </div>
+
+      <button
+        type="button"
+        onclick="closePopup()"
+        class="w-full h-10 rounded-xl bg-[#1E3A8A] hover:bg-[#172554] text-white text-xs font-bold inline-flex items-center justify-center transition-colors cursor-pointer"
+      >
+        OK
+      </button>
+    </div>
+  </div>
+
+  <!-- SAMPLE BARCODES MODAL -->
+  <div
+    id="sample-modal"
+    onclick="closeSampleCodes()"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-2xs"
+  >
+    <div
+      onclick="event.stopPropagation()"
+      class="bg-white w-full max-w-lg rounded-3xl p-5 shadow-2xl border border-[#E2E8F0] animate-pop-in space-y-4 max-h-[88vh] overflow-y-auto"
+    >
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-sm text-[#0F172A]">Samples</span>
+        <button type="button" onclick="closeSampleCodes()" class="w-8 h-8 rounded-lg bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#334155] text-xs font-bold inline-flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div id="sample-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- GOOGLE SHEETS URL MODAL -->
+  <div
+    id="sheet-modal"
+    onclick="closeSheetModal()"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-2xs"
+  >
+    <div
+      onclick="event.stopPropagation()"
+      class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-[#E2E8F0] animate-pop-in space-y-4"
+    >
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-sm text-[#0F172A]">Sheet URL</span>
+        <button type="button" onclick="closeSheetModal()" class="w-8 h-8 rounded-lg bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#334155] text-xs font-bold inline-flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <input
+        type="url"
+        id="sheet-url-input"
+        placeholder="https://script.google.com/macros/s/.../exec"
+        class="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] text-xs font-mono focus:outline-none focus:border-[#1E3A8A]"
+      />
+
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeSheetModal()" class="h-9 px-3.5 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#334155] text-xs font-semibold cursor-pointer">Cancel</button>
+        <button type="button" onclick="saveSheetUrl()" class="h-9 px-4 rounded-xl bg-[#1E3A8A] hover:bg-[#172554] text-white text-xs font-bold cursor-pointer">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Paste your deployed Google Apps Script Web App URL directly here
+    const SHEET_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzs50yitxD3RASJPkm-0shywUkpV6pCSjpqBjSqZrnyduiYjS_2KKE4abL3BFyPxNysCQ/exec";
+
+    const KEYS = {
+      RECORDS: 'attendease_min_records_v1',
+      EVENT: 'attendease_min_event_v1',
+    };
+
+    const MEMBERS = {
+      'C0001': 'Avijit Manna',
+    };
+
+    let activeEvent = localStorage.getItem(KEYS.EVENT) || 'Monthly Meetup';
+    let records = loadRecords();
+    let popupTimer = null;
+    let qrScanner = null;
+    let qrActive = false;
+    let fallbackStream = null;
+    let fallbackRaf = null;
+    let lastCode = '';
+    let lastScanAt = 0;
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(KEYS.RECORDS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function saveRecords() {
+      localStorage.setItem(KEYS.RECORDS, JSON.stringify(records));
+    }
+    function toggleCamera() {
+      if (qrActive) {
+        stopCamera();
+      } else {
+        startCamera();
+      }
+    }
+
+    function handleDetectedCode(rawText) {
+      const clean = String(rawText || '').trim().toUpperCase();
+      if (!clean) return;
+      const now = Date.now();
+      if (clean === lastCode && now - lastScanAt < 2500) return;
+      lastCode = clean;
+      lastScanAt = now;
+      stopCamera();
+      checkIn(clean, 'Camera');
+    }
+
+    async function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showPopup({
+          ok: false,
+          tag: 'Camera Error',
+          name: 'Camera Not Supported',
+          id: 'HTTPS / Browser',
+          event: activeEvent,
+          meta: 'Use HTTPS or localhost with camera permission',
+        });
+        return;
+      }
+
+      const panel = document.getElementById('camera-panel');
+      const readerEl = document.getElementById('camera-reader');
+      const videoEl = document.getElementById('camera-fallback-video');
+      const statusEl = document.getElementById('camera-status-text');
+      const btn = document.getElementById('cam-toggle-btn');
+      const label = document.getElementById('cam-btn-label');
+
+      panel.classList.remove('hidden');
+      readerEl.classList.remove('hidden');
+      videoEl.classList.add('hidden');
+      statusEl.textContent = 'Starting camera...';
+
+      if (typeof Html5Qrcode !== 'undefined') {
+        try {
+          if (!qrScanner) {
+            qrScanner = new Html5Qrcode('camera-reader');
+          }
+          qrActive = true;
+          btn.classList.add('border-teal-500', 'text-teal-700');
+          label.textContent = 'Stop';
+
+          await qrScanner.start(
+            { facingMode: 'environment' },
+            { fps: 12, qrbox: { width: 220, height: 140 } },
+            (decodedText) => handleDetectedCode(decodedText),
+            () => {}
+          );
+          statusEl.textContent = 'Scanning...';
+          return;
+        } catch (qrErr) {
+          try {
+            if (qrScanner) {
+              await qrScanner.stop();
+            }
+          } catch (e) {}
+          qrActive = false;
+        }
+      }
+
+      // Direct mediaDevices + BarcodeDetector fallback
+      try {
+        const constraints = {
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false,
+        };
+        fallbackStream = await navigator.mediaDevices.getUserMedia(constraints);
+        readerEl.classList.add('hidden');
+        videoEl.classList.remove('hidden');
+        videoEl.srcObject = fallbackStream;
+        await videoEl.play();
+
+        qrActive = true;
+        btn.classList.add('border-teal-500', 'text-teal-700');
+        label.textContent = 'Stop';
+
+        const hasDetector = 'BarcodeDetector' in window;
+        const detector = hasDetector
+          ? new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'codabar'] })
+          : null;
+
+        statusEl.textContent = hasDetector ? 'Scanning...' : 'Live Preview';
+
+        if (detector) {
+          const scanLoop = async () => {
+            if (!qrActive || videoEl.readyState < 2) {
+              if (qrActive) fallbackRaf = requestAnimationFrame(scanLoop);
+              return;
+            }
+            try {
+              const codes = await detector.detect(videoEl);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                handleDetectedCode(codes[0].rawValue);
+                return;
+              }
+            } catch (detErr) {}
+            fallbackRaf = requestAnimationFrame(scanLoop);
+          };
+          fallbackRaf = requestAnimationFrame(scanLoop);
+        }
+      } catch (mediaErr) {
+        qrActive = false;
+        panel.classList.add('hidden');
+        btn.classList.remove('border-teal-500', 'text-teal-700');
+        label.textContent = 'Camera';
+        showPopup({
+          ok: false,
+          tag: 'Camera Blocked',
+          name: 'Allow Camera Access',
+          id: mediaErr.name || 'Permission',
+          event: activeEvent,
+          meta: mediaErr.message || 'Check browser camera permission',
+        });
+      }
+    }
+
+    async function stopCamera() {
+      qrActive = false;
+      if (fallbackRaf) {
+        cancelAnimationFrame(fallbackRaf);
+        fallbackRaf = null;
+      }
+      if (fallbackStream) {
+        fallbackStream.getTracks().forEach((track) => track.stop());
+        fallbackStream = null;
+      }
+      const videoEl = document.getElementById('camera-fallback-video');
+      if (videoEl) {
+        videoEl.srcObject = null;
+        videoEl.classList.add('hidden');
+      }
+      if (qrScanner) {
+        try {
+          await qrScanner.stop();
+        } catch (e) {}
+      }
+      document.getElementById('camera-panel').classList.add('hidden');
+      document.getElementById('cam-toggle-btn').classList.remove('border-teal-500', 'text-teal-700');
+      document.getElementById('cam-btn-label').textContent = 'Camera';
+      document.getElementById('barcode-input').focus();
+    }
+
+    function openSampleCodes() {
+      const grid = document.getElementById('sample-grid');
+      const entries = Object.entries(MEMBERS);
+      grid.innerHTML = entries
+        .map(
+          ([id, name]) => `
+          <div class="rounded-2xl border border-[#E2E8F0] p-3 text-center bg-[#F8FAFC] space-y-1.5">
+            <div class="text-xs font-bold text-[#0F172A] truncate">${esc(name)}</div>
+            <svg id="bc-${escAttr(id)}" class="mx-auto max-w-full h-11"></svg>
+            <button type="button" onclick="closeSampleCodes(); quickBarcodeScan('${escAttr(id)}')" class="w-full h-7 rounded-lg bg-white hover:bg-[#EFF6FF] border border-[#CBD5E1] text-[11px] font-bold text-[#1E3A8A] cursor-pointer">${esc(id)}</button>
+          </div>`
+        )
+        .join('');
+
+      const modal = document.getElementById('sample-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (typeof JsBarcode !== 'undefined') {
+        entries.forEach(([id]) => {
+          try {
+            JsBarcode(`#bc-${id}`, id, {
+              format: 'CODE128',
+              width: 1.5,
+              height: 36,
+              displayValue: true,
+              fontSize: 11,
+              margin: 2,
+            });
+          } catch (bcErr) {}
+        });
+      }
+    }
+
+    function closeSampleCodes() {
+      const modal = document.getElementById('sample-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      const onCheckin = !document.getElementById('view-checkin').classList.contains('hidden');
+      if (onCheckin && !qrActive) {
+        const bc = document.getElementById('barcode-input');
+        if (bc) bc.focus();
+      }
+    }
+
+    function renderLiveLog() {
+      const rows = records.filter((r) => r.event === activeEvent);
+      document.getElementById('live-badge').textContent = String(rows.length);
+      const tbody = document.getElementById('live-tbody');
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-8 px-5 text-center text-xs text-slate-400">—</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows
+        .map(
+          (r) => `
+          <tr>
+            <td class="py-3 px-5 text-xs text-slate-500 whitespace-nowrap">${esc(r.time)}</td>
+            <td class="py-3 px-5 text-xs font-bold text-slate-700 whitespace-nowrap">${esc(r.memberId)}</td>
+            <td class="py-3 px-5 font-semibold text-slate-900">${esc(r.memberName)}</td>
+            <td class="py-3 px-5 text-xs text-slate-600">${esc(r.event)}</td>
+          </tr>`
+        )
+        .join('');
+    }
+
+    function populateEvents() {
+      const sel = document.getElementById('dash-event');
+      const prev = sel.value;
+      const set = new Set([activeEvent, ...records.map((r) => r.event).filter(Boolean)]);
+      sel.innerHTML =
+        `<option value="ALL">All Events</option>` +
+        Array.from(set)
+          .map((ev) => `<option value="${escAttr(ev)}">${esc(ev)}</option>`)
+          .join('');
+      if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
+    }
+
+    function toggleCustomDates() {
+      const isCustom = document.getElementById('dash-period').value === 'CUSTOM';
+      document.getElementById('custom-range-box').classList.toggle('hidden', !isCustom);
+      renderDashboard();
+    }
+
+    function resetFilters() {
+      document.getElementById('dash-report-type').value = 'RECORDS';
+      document.getElementById('dash-event').value = 'ALL';
+      document.getElementById('dash-member').value = '';
+      document.getElementById('dash-period').value = 'ALL';
+      document.getElementById('date-from').value = '';
+      document.getElementById('date-to').value = '';
+      document.getElementById('custom-range-box').classList.add('hidden');
+      renderDashboard();
+    }
+
+    function filteredData() {
+      const ev = document.getElementById('dash-event').value;
+      const q = document.getElementById('dash-member').value.trim().toLowerCase();
+      const period = document.getElementById('dash-period').value;
+      const from = document.getElementById('date-from').value;
+      const to = document.getElementById('date-to').value;
+      const yr = String(new Date().getFullYear());
+
+      return records.filter((r) => {
+        if (ev !== 'ALL' && r.event !== ev) return false;
+        if (q) {
+          const mId = (r.memberId || '').toLowerCase().includes(q);
+          const mName = (r.memberName || '').toLowerCase().includes(q);
+          const mVil = (r.village || '').toLowerCase().includes(q);
+          if (!mId && !mName && !mVil) return false;
+        }
+        if (period === 'YEAR' && !(r.dateISO || '').startsWith(`${yr}-`)) return false;
+        if (period === 'CUSTOM') {
+          if (from && (r.dateISO || '') < from) return false;
+          if (to && (r.dateISO || '') > to) return false;
+        }
+        return true;
+      });
+    }
+
+    function getMemberAttendanceSummary(rows) {
+      const map = new Map();
+
+      rows.forEach((r) => {
+        const id = String(r.memberId || '').trim().toUpperCase();
+        if (!id) return;
+
+        if (!map.has(id)) {
+          map.set(id, {
+            memberId: id,
+            memberName: r.memberName || MEMBERS[id] || id,
+            village: r.village || '',
+            count: 0,
+            events: new Set(),
+            lastDate: r.dateISO || '',
+          });
+        }
+
+        const entry = map.get(id);
+        entry.count += 1;
+        if (r.memberName) entry.memberName = r.memberName;
+        if (r.village) entry.village = r.village;
+        if (r.event) entry.events.add(r.event);
+        if (r.dateISO && r.dateISO > entry.lastDate) entry.lastDate = r.dateISO;
+      });
+
+      return Array.from(map.values()).sort((a, b) => b.count - a.count || a.memberId.localeCompare(b.memberId));
+    }
+
+    function switchTab(tab) {
+      const onCheckin = tab === 'checkin';
+      document.getElementById('view-checkin').classList.toggle('hidden', !onCheckin);
+      document.getElementById('view-dashboard').classList.toggle('hidden', onCheckin);
+
+      document.getElementById('tab-checkin').className = onCheckin
+        ? 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-xs transition-all cursor-pointer'
+        : 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+
+      document.getElementById('tab-dashboard').className = !onCheckin
+        ? 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-xs transition-all cursor-pointer'
+        : 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+
+      if (onCheckin) {
+        renderLiveLog();
+        setTimeout(() => document.getElementById('barcode-input').focus(), 40);
+      } else {
+        if (qrActive) stopCamera();
+        populateEvents();
+        renderDashboard();
+        fetchSheetData();
+      }
+    }
+
+    function applyEvent() {
+      const val = document.getElementById('event-input').value.trim();
+      if (!val) return;
+      activeEvent = val;
+      localStorage.setItem(KEYS.EVENT, activeEvent);
+      syncEventUI();
+      renderLiveLog();
+      populateEvents();
+      document.getElementById('barcode-input').focus();
+    }
+
+    function syncEventUI() {
+      document.getElementById('locked-event-text').textContent = activeEvent;
+      document.getElementById('live-event-sub').textContent = activeEvent;
+    }
+
+    function quickId(id) {
+      const el = document.getElementById('manual-input');
+      el.value = id;
+      el.focus();
+    }
+
+    function quickBarcodeScan(id) {
+      const bc = document.getElementById('barcode-input');
+      bc.value = id;
+      setTimeout(() => {
+        bc.value = '';
+        checkIn(id, 'Barcode');
+      }, 90);
+    }
+
+    function submitManual() {
+      const el = document.getElementById('manual-input');
+      const code = el.value.trim().toUpperCase();
+      if (!code) {
+        el.focus();
+        return;
+      }
+      el.value = '';
+      checkIn(code, 'Manual');
+    }
+
+    async function checkIn(rawId, mode) {
+      const memberId = String(rawId || '').trim().toUpperCase();
+      if (!memberId) return;
+
+      const dISO = todayISO();
+      const tStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      if (SHEET_WEBAPP_URL) {
+        try {
+          const res = await fetch(SHEET_WEBAPP_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ memberId, memberName: MEMBERS[memberId] || '', event: activeEvent, mode }),
+          });
+          const rawText = await res.text();
+          let data = null;
+          try {
+            data = JSON.parse(rawText);
+          } catch (parseErr) {
+            data = null;
+          }
+
+          if (!data) {
+            await fetchSheetData();
+            const synced = records.find(
+              (r) => r.memberId === memberId && r.dateISO === dISO && r.event === activeEvent
+            );
+            const fallbackName = (synced && synced.memberName) || MEMBERS[memberId] || memberId;
+            showPopup({
+              ok: true,
+              tag: 'Checked In',
+              name: fallbackName,
+              id: memberId,
+              event: activeEvent,
+              meta: (synced && synced.time) || tStr,
+            });
+            return;
+          }
+
+          if (!data.ok) {
+            showPopup({
+              ok: false,
+              tag: data.error || 'Error',
+              name: data.name || MEMBERS[memberId] || memberId,
+              id: data.code || memberId,
+              event: activeEvent,
+              meta: data.time || tStr,
+            });
+            return;
+          }
+
+          if (data.record) {
+            const exists = records.some(
+              (r) => r.memberId === data.record.memberId && r.dateISO === data.record.dateISO && r.event === data.record.event
+            );
+            if (!exists) {
+              records.unshift(data.record);
+              saveRecords();
+            }
+          }
+
+          await fetchSheetData();
+          renderLiveLog();
+          populateEvents();
+          renderDashboard();
+
+          showPopup({
+            ok: true,
+            tag: 'Checked In',
+            name: (data.record && data.record.memberName) || MEMBERS[memberId] || memberId,
+            id: (data.record && data.record.memberId) || memberId,
+            event: (data.record && data.record.event) || activeEvent,
+            meta: (data.record && data.record.time) || tStr,
+          });
+          return;
+        } catch (err) {
+          showPopup({
+            ok: false,
+            tag: 'Sync Failed',
+            name: MEMBERS[memberId] || memberId,
+            id: memberId,
+            event: activeEvent,
+            meta: err.message || 'Check Web App URL & access',
+          });
+          return;
+        }
+      }
+
+      const memberName = MEMBERS[memberId];
+      if (!memberName) {
+        showPopup({
+          ok: false,
+          tag: 'Invalid ID',
+          name: memberId,
+          id: 'Not Found',
+          event: activeEvent,
+          meta: mode,
+        });
+        return;
+      }
+
+      const duplicate = records.find(
+        (r) => r.memberId === memberId && r.dateISO === dISO && r.event === activeEvent
+      );
+
+      if (duplicate) {
+        showPopup({
+          ok: false,
+          tag: 'Already Marked Today',
+          name: memberName,
+          id: memberId,
+          event: activeEvent,
+          meta: duplicate.time,
+        });
+        return;
+      }
+
+      const item = {
+        id: `r-${Date.now()}`,
+        dateISO: dISO,
+        time: tStr,
+        memberId,
+        memberName,
+        event: activeEvent,
+        mode,
+      };
+
+      records.unshift(item);
+      saveRecords();
+      renderLiveLog();
+      populateEvents();
+      renderDashboard();
+
+      showPopup({
+        ok: true,
+        tag: 'Checked In',
+        name: memberName,
+        id: memberId,
+        event: activeEvent,
+        meta: tStr,
+      });
+    }
+
+    function renderDashboard() {
+      const rows = filteredData();
+      const reportType = document.getElementById('dash-report-type').value;
+
+      document.getElementById('stat-total').textContent = String(rows.length);
+      document.getElementById('stat-members').textContent = String(new Set(rows.map((r) => r.memberId)).size);
+      document.getElementById('stat-events').textContent = String(new Set(rows.map((r) => r.event)).size);
+
+      const thead = document.getElementById('dash-thead');
+      const tbody = document.getElementById('dash-tbody');
+
+      if (reportType === 'MEMBER_COUNT') {
+        const summary = getMemberAttendanceSummary(rows);
+
+        thead.innerHTML = `
+          <tr class="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+            <th class="py-2.5 px-5">ID</th>
+            <th class="py-2.5 px-5">Name</th>
+            <th class="py-2.5 px-5">Village</th>
+            <th class="py-2.5 px-5">Events</th>
+            <th class="py-2.5 px-5">Last Date</th>
+            <th class="py-2.5 px-5 text-right">Count</th>
+          </tr>`;
+
+        if (!summary.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-5 text-center text-xs text-slate-400">—</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = summary
+          .map(
+            (m) => `
+            <tr>
+              <td class="py-3 px-5 text-xs font-bold text-slate-700 whitespace-nowrap">${esc(m.memberId)}</td>
+              <td class="py-3 px-5 font-semibold text-slate-900">${esc(m.memberName)}</td>
+              <td class="py-3 px-5 text-xs text-slate-600">${esc(m.village || '—')}</td>
+              <td class="py-3 px-5 text-xs text-slate-600">${esc(Array.from(m.events).join(', ') || '—')}</td>
+              <td class="py-3 px-5 text-xs text-slate-500 whitespace-nowrap">${esc(m.lastDate || '—')}</td>
+              <td class="py-3 px-5 text-right whitespace-nowrap">
+                <span class="inline-flex items-center justify-center min-w-8 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-[#F0FDFA] text-[#0F766E]">${m.count}</span>
+              </td>
+            </tr>`
+          )
+          .join('');
+        return;
+      }
+
+      thead.innerHTML = `
+        <tr class="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+          <th class="py-2.5 px-5">Date</th>
+          <th class="py-2.5 px-5">Time</th>
+          <th class="py-2.5 px-5">ID</th>
+          <th class="py-2.5 px-5">Name</th>
+          <th class="py-2.5 px-5">Event</th>
+        </tr>`;
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 px-5 text-center text-xs text-slate-400">—</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows
+        .map(
+          (r) => `
+          <tr>
+            <td class="py-3 px-5 text-xs text-slate-500 whitespace-nowrap">${esc(r.dateISO)}</td>
+            <td class="py-3 px-5 text-xs text-slate-500 whitespace-nowrap">${esc(r.time)}</td>
+            <td class="py-3 px-5 text-xs font-bold text-slate-700 whitespace-nowrap">${esc(r.memberId)}</td>
+            <td class="py-3 px-5 font-semibold text-slate-900">${esc(r.memberName)}</td>
+            <td class="py-3 px-5 text-xs text-slate-600">${esc(r.event)}</td>
+          </tr>`
+        )
+        .join('');
+    }
+
+    function exportExcel() {
+      const rows = filteredData();
+      if (!rows.length) return;
+
+      const reportType = document.getElementById('dash-report-type').value;
+      const period = document.getElementById('dash-period').value;
+
+      const sheetRows =
+        reportType === 'MEMBER_COUNT'
+          ? [
+              ['Member ID', 'Name', 'Village', 'Period', 'Events', 'Last Date', 'Attendance Count'],
+              ...getMemberAttendanceSummary(rows).map((m) => [
+                m.memberId,
+                m.memberName,
+                m.village || '',
+                period,
+                Array.from(m.events).join(', '),
+                m.lastDate || '',
+                m.count,
+              ]),
+            ]
+          : [
+              ['Date', 'Time', 'Member ID', 'Member Name', 'Event'],
+              ...rows.map((r) => [r.dateISO, r.time, r.memberId, r.memberName, r.event]),
+            ];
+
+      const sheet = XLSX.utils.aoa_to_sheet(sheetRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, sheet, reportType === 'MEMBER_COUNT' ? 'Member Count' : 'Attendance');
+      const fileName = `${reportType === 'MEMBER_COUNT' ? 'member_count' : 'attendance'}_${period.toLowerCase()}_${todayISO()}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+
+      showPopup({
+        ok: true,
+        tag: 'Excel Downloaded',
+        name: fileName,
+        id: reportType === 'MEMBER_COUNT' ? 'Member Count' : 'Records',
+        event: period,
+        meta: `${sheetRows.length - 1} rows`,
+      });
+    }
+
+    function exportPDF() {
+      const rows = filteredData();
+      if (!rows.length) {
+        showPopup({
+          ok: false,
+          tag: 'No Data',
+          name: 'Nothing to Export',
+          id: '0 Records',
+          event: document.getElementById('dash-period').value,
+          meta: 'Adjust filters to export PDF',
+        });
+        return;
+      }
+
+      const reportType = document.getElementById('dash-report-type').value;
+      const period = document.getElementById('dash-period').value;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('p', 'mm', 'a4');
+      doc.setFontSize(14);
+      doc.setFont('helvetica', 'bold');
+
+      if (reportType === 'MEMBER_COUNT') {
+        const summary = getMemberAttendanceSummary(rows);
+        const fileName = `member_count_${period.toLowerCase()}_${todayISO()}.pdf`;
+        doc.text(`Member Attendance Count (${period})`, 14, 16);
+        doc.autoTable({
+          startY: 22,
+          head: [['ID', 'Name', 'Village', 'Events', 'Last Date', 'Count']],
+          body: summary.map((m) => [
+            m.memberId,
+            m.memberName,
+            m.village || '—',
+            Array.from(m.events).join(', ') || '—',
+            m.lastDate || '—',
+            String(m.count),
+          ]),
+          theme: 'grid',
+          headStyles: { fillColor: [30, 58, 138], fontSize: 8.5 },
+          bodyStyles: { fontSize: 8 },
+        });
+        doc.save(fileName);
+        showPopup({
+          ok: true,
+          tag: 'PDF Downloaded',
+          name: fileName,
+          id: 'Member Count',
+          event: period,
+          meta: `${summary.length} members`,
+        });
+        return;
+      }
+
+      const fileName = `attendance_${todayISO()}.pdf`;
+      doc.text('Attendance Report', 14, 16);
+      doc.autoTable({
+        startY: 22,
+        head: [['Date', 'Time', 'ID', 'Name', 'Event']],
+        body: rows.map((r) => [r.dateISO, r.time, r.memberId, r.memberName, r.event]),
+        theme: 'grid',
+        headStyles: { fillColor: [30, 58, 138], fontSize: 8.5 },
+        bodyStyles: { fontSize: 8 },
+      });
+      doc.save(fileName);
+      showPopup({
+        ok: true,
+        tag: 'PDF Downloaded',
+        name: fileName,
+        id: 'Records',
+        event: period,
+        meta: `${rows.length} rows`,
+      });
+    }
+
+    // CENTER POP-UP MODAL FOR CHECK-IN & DUPLICATE ALERTS
+    function showPopup({ ok = true, tag = 'Checked In', name = '', id = '', event = '', meta = '' }) {
+      const modal = document.getElementById('popup-modal');
+      const icon = document.getElementById('popup-icon');
+      const tagEl = document.getElementById('popup-tag');
+      const nameEl = document.getElementById('popup-name');
+      const idEl = document.getElementById('popup-id');
+      const eventEl = document.getElementById('popup-event');
+      const metaEl = document.getElementById('popup-meta');
+
+      if (!modal) return;
+
+      if (ok) {
+        icon.className = 'w-14 h-14 rounded-full mx-auto inline-flex items-center justify-center bg-[#F0FDFA] text-[#0F766E]';
+        icon.innerHTML = `<svg class="icon-lg" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>`;
+        tagEl.className = 'inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F0FDFA] text-[#0F766E]';
+      } else {
+        icon.className = 'w-14 h-14 rounded-full mx-auto inline-flex items-center justify-center bg-[#FEF2F2] text-[#DC2626]';
+        icon.innerHTML = `<svg class="icon-lg" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>`;
+        tagEl.className = 'inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF2F2] text-[#DC2626]';
+      }
+
+      tagEl.textContent = tag || (ok ? 'Checked In' : 'Notice');
+      nameEl.textContent = name || '—';
+      idEl.textContent = id || '';
+      eventEl.textContent = event || activeEvent;
+      metaEl.textContent = meta || '';
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      clearTimeout(popupTimer);
+      popupTimer = setTimeout(closePopup, 2400);
+    }
+
+    function closePopup() {
+      clearTimeout(popupTimer);
+      const modal = document.getElementById('popup-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      const onCheckin = !document.getElementById('view-checkin').classList.contains('hidden');
+      if (onCheckin && !qrActive) {
+        const bc = document.getElementById('barcode-input');
+        if (bc) bc.focus();
+      }
+    }
+
+    // GOOGLE SHEET URL MODAL
+    function openSheetModal() {
+      document.getElementById('sheet-url-input').value = SHEET_WEBAPP_URL;
+      const modal = document.getElementById('sheet-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSheetModal() {
+      const modal = document.getElementById('sheet-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function saveSheetUrl() {
+      closeSheetModal();
+      await fetchSheetData();
+      syncSheetDot();
+    }
+
+    async function fetchSheetData() {
+      if (!SHEET_WEBAPP_URL) return;
+      try {
+        const res = await fetch(`${SHEET_WEBAPP_URL}?t=${Date.now()}`);
+        const data = await res.json();
+        if (!data || !data.ok) return;
+
+        if (data.members && typeof data.members === 'object') {
+          Object.keys(MEMBERS).forEach((k) => delete MEMBERS[k]);
+          Object.entries(data.members).forEach(([code, info]) => {
+            MEMBERS[code] = typeof info === 'string' ? info : info.name;
+          });
+          document.getElementById('member-list').innerHTML = Object.entries(MEMBERS)
+            .map(([id, name]) => `<option value="${escAttr(id)}">${esc(name)}</option>`)
+            .join('');
+        }
+
+        if (Array.isArray(data.records)) {
+          records = data.records;
+          saveRecords();
+        }
+
+        renderLiveLog();
+        populateEvents();
+        renderDashboard();
+      } catch (e) {}
+    }
+
+    function syncSheetDot() {
+      const dot = document.getElementById('sheet-indicator');
+      dot.className = SHEET_WEBAPP_URL
+        ? 'w-2 h-2 rounded-full bg-[#0F766E] absolute top-1.5 right-1.5'
+        : 'w-2 h-2 rounded-full bg-slate-300 absolute top-1.5 right-1.5';
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function escAttr(s) {
+      return esc(s).replace(/'/g, '&#39;');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('event-input').value = activeEvent;
+      document.getElementById('today-label').textContent = todayISO();
+      document.getElementById('member-list').innerHTML = Object.entries(MEMBERS)
+        .map(([id, name]) => `<option value="${id}">${name}</option>`)
+        .join('');
+
+      syncEventUI();
+      syncSheetDot();
+      renderLiveLog();
+      populateEvents();
+      renderDashboard();
+      fetchSheetData();
+
+      const bcInput = document.getElementById('barcode-input');
+      let timer = null;
+
+      bcInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          clearTimeout(timer);
+          const v = bcInput.value.trim().toUpperCase();
+          bcInput.value = '';
+          if (v) checkIn(v, 'Barcode');
+        }
+      });
+
+      bcInput.addEventListener('input', () => {
+        clearTimeout(timer);
+        const v = bcInput.value.trim().toUpperCase();
+        if (v.length >= 6) {
+          timer = setTimeout(() => {
+            const cur = bcInput.value.trim().toUpperCase();
+            if (cur.length >= 6) {
+              bcInput.value = '';
+              checkIn(cur, 'Barcode');
+            }
+          }, 240);
+        }
+      });
+
+      document.getElementById('manual-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitManual();
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        const onCheckin = !document.getElementById('view-checkin').classList.contains('hidden');
+        const hitControl = e.target.closest('input, select, button, #popup-modal, #sample-modal, #sheet-modal');
+        if (onCheckin && !hitControl) bcInput.focus();
+      });
+
+      bcInput.focus();
+    });
+  </script>
+</body>
+</html>
