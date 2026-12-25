@@ -150,20 +150,6 @@
           <span>Dashboard</span>
         </button>
       </nav>
-
-      <!-- Sheet Sync Icon Button -->
-      <button
-        type="button"
-        onclick="openSheetModal()"
-        aria-label="Google Sheets Setup"
-        title="Sheet URL"
-        class="relative w-9 h-9 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#334155] inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
-      >
-        <svg class="icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
-        </svg>
-        <span id="sheet-indicator" class="w-2 h-2 rounded-full bg-slate-300 absolute top-1.5 right-1.5"></span>
-      </button>
     </div>
   </header>
 
@@ -347,13 +333,14 @@
         </div>
 
         <div class="overflow-x-auto -webkit-overflow-scrolling-touch">
-          <table class="w-full text-left border-collapse min-w-[440px]">
+          <table class="w-full text-left border-collapse min-w-[480px]">
             <thead>
               <tr class="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
                 <th class="py-2.5 px-3 sm:px-5">Time</th>
                 <th class="py-2.5 px-3 sm:px-5">ID</th>
                 <th class="py-2.5 px-3 sm:px-5">Name</th>
                 <th class="py-2.5 px-3 sm:px-5">Event</th>
+                <th class="py-2.5 px-3 sm:px-5 text-right">Action</th>
               </tr>
             </thead>
             <tbody id="live-tbody" class="divide-y divide-[#F1F5F9] text-xs sm:text-sm"></tbody>
@@ -575,35 +562,6 @@
     </div>
   </div>
 
-  <!-- GOOGLE SHEETS URL MODAL -->
-  <div
-    id="sheet-modal"
-    onclick="closeSheetModal()"
-    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-2xs"
-  >
-    <div
-      onclick="event.stopPropagation()"
-      class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-[#E2E8F0] animate-pop-in space-y-4"
-    >
-      <div class="flex items-center justify-between">
-        <span class="font-bold text-sm text-[#0F172A]">Sheet URL</span>
-        <button type="button" onclick="closeSheetModal()" class="w-8 h-8 rounded-lg bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#334155] text-xs font-bold inline-flex items-center justify-center cursor-pointer">✕</button>
-      </div>
-
-      <input
-        type="url"
-        id="sheet-url-input"
-        placeholder="https://script.google.com/macros/s/.../exec"
-        class="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] text-xs font-mono focus:outline-none focus:border-[#1E3A8A]"
-      />
-
-      <div class="flex justify-end gap-2">
-        <button type="button" onclick="closeSheetModal()" class="h-9 px-3.5 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#334155] text-xs font-semibold cursor-pointer">Cancel</button>
-        <button type="button" onclick="saveSheetUrl()" class="h-9 px-4 rounded-xl bg-[#1E3A8A] hover:bg-[#172554] text-white text-xs font-bold cursor-pointer">Save</button>
-      </div>
-    </div>
-  </div>
-
   <script>
     // Paste your deployed Google Apps Script Web App URL directly here
     const SHEET_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzs50yitxD3RASJPkm-0shywUkpV6pCSjpqBjSqZrnyduiYjS_2KKE4abL3BFyPxNysCQ/exec";
@@ -690,10 +648,62 @@
       videoEl.classList.add('hidden');
       statusEl.textContent = 'Starting camera...';
 
+      // Fast path: native hardware-accelerated BarcodeDetector when supported
+      if ('BarcodeDetector' in window) {
+        try {
+          fallbackStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: { ideal: 'environment' },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+              focusMode: { ideal: 'continuous' },
+            },
+            audio: false,
+          });
+          readerEl.classList.add('hidden');
+          videoEl.classList.remove('hidden');
+          videoEl.srcObject = fallbackStream;
+          await videoEl.play();
+
+          qrActive = true;
+          btn.classList.add('border-teal-500', 'text-teal-700');
+          label.textContent = 'Stop';
+          statusEl.textContent = 'Fast Scan Active...';
+
+          const detector = new window.BarcodeDetector({
+            formats: ['code_128', 'qr_code', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'codabar'],
+          });
+
+          const fastLoop = async () => {
+            if (!qrActive) return;
+            if (videoEl.readyState >= 2) {
+              try {
+                const codes = await detector.detect(videoEl);
+                if (codes && codes.length > 0 && codes[0].rawValue) {
+                  handleDetectedCode(codes[0].rawValue);
+                  return;
+                }
+              } catch (detErr) {}
+            }
+            fallbackRaf = requestAnimationFrame(fastLoop);
+          };
+          fallbackRaf = requestAnimationFrame(fastLoop);
+          return;
+        } catch (nativeErr) {
+          if (fallbackStream) {
+            fallbackStream.getTracks().forEach((t) => t.stop());
+            fallbackStream = null;
+          }
+          qrActive = false;
+        }
+      }
+
       if (typeof Html5Qrcode !== 'undefined') {
         try {
           if (!qrScanner) {
-            qrScanner = new Html5Qrcode('camera-reader');
+            qrScanner = new Html5Qrcode('camera-reader', {
+              experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+            });
           }
           qrActive = true;
           btn.classList.add('border-teal-500', 'text-teal-700');
@@ -701,7 +711,11 @@
 
           await qrScanner.start(
             { facingMode: 'environment' },
-            { fps: 12, qrbox: { width: 220, height: 140 } },
+            {
+              fps: 20,
+              qrbox: { width: 300, height: 160 },
+              aspectRatio: 1.777778,
+            },
             (decodedText) => handleDetectedCode(decodedText),
             () => {}
           );
@@ -717,10 +731,14 @@
         }
       }
 
-      // Direct mediaDevices + BarcodeDetector fallback
+      // Direct mediaDevices fallback (live preview if no detector available)
       try {
         const constraints = {
-          video: { facingMode: { ideal: 'environment' } },
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
           audio: false,
         };
         fallbackStream = await navigator.mediaDevices.getUserMedia(constraints);
@@ -732,31 +750,7 @@
         qrActive = true;
         btn.classList.add('border-teal-500', 'text-teal-700');
         label.textContent = 'Stop';
-
-        const hasDetector = 'BarcodeDetector' in window;
-        const detector = hasDetector
-          ? new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'codabar'] })
-          : null;
-
-        statusEl.textContent = hasDetector ? 'Scanning...' : 'Live Preview';
-
-        if (detector) {
-          const scanLoop = async () => {
-            if (!qrActive || videoEl.readyState < 2) {
-              if (qrActive) fallbackRaf = requestAnimationFrame(scanLoop);
-              return;
-            }
-            try {
-              const codes = await detector.detect(videoEl);
-              if (codes && codes.length > 0 && codes[0].rawValue) {
-                handleDetectedCode(codes[0].rawValue);
-                return;
-              }
-            } catch (detErr) {}
-            fallbackRaf = requestAnimationFrame(scanLoop);
-          };
-          fallbackRaf = requestAnimationFrame(scanLoop);
-        }
+        statusEl.textContent = 'Live Preview';
       } catch (mediaErr) {
         qrActive = false;
         panel.classList.add('hidden');
@@ -852,7 +846,7 @@
       const tbody = document.getElementById('live-tbody');
 
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="4" class="py-8 px-5 text-center text-xs text-slate-400">—</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 px-5 text-center text-xs text-slate-400">—</td></tr>`;
         return;
       }
 
@@ -860,66 +854,81 @@
         .map(
           (r) => `
           <tr>
-            <td class="py-3 px-5 text-xs text-slate-500 whitespace-nowrap">${esc(r.time)}</td>
-            <td class="py-3 px-5 text-xs font-bold text-slate-700 whitespace-nowrap">${esc(r.memberId)}</td>
-            <td class="py-3 px-5 font-semibold text-slate-900">${esc(r.memberName)}</td>
-            <td class="py-3 px-5 text-xs text-slate-600">${esc(r.event)}</td>
+            <td class="py-3 px-3 sm:px-5 text-xs text-slate-500 whitespace-nowrap">${esc(r.time)}</td>
+            <td class="py-3 px-3 sm:px-5 text-xs font-bold text-slate-700 whitespace-nowrap">${esc(r.memberId)}</td>
+            <td class="py-3 px-3 sm:px-5 font-semibold text-slate-900">${esc(r.memberName)}</td>
+            <td class="py-3 px-3 sm:px-5 text-xs text-slate-600">${esc(r.event)}</td>
+            <td class="py-3 px-3 sm:px-5 text-right whitespace-nowrap">
+              <button
+                type="button"
+                onclick="deleteAttendance('${escAttr(r.memberId)}', '${escAttr(r.event)}', '${escAttr(r.dateISO || '')}', '${escAttr(r.memberName || '')}')"
+                class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#DC2626] text-[11px] font-bold transition-colors cursor-pointer"
+                title="Delete attendance"
+              >
+                <svg class="icon-xs" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                </svg>
+                <span>Delete</span>
+              </button>
+            </td>
           </tr>`
         )
         .join('');
     }
 
-    function populateEvents() {
-      const sel = document.getElementById('dash-event');
-      const prev = sel.value;
-      const set = new Set([activeEvent, ...records.map((r) => r.event).filter(Boolean)]);
-      sel.innerHTML =
-        `<option value="ALL">All Events</option>` +
-        Array.from(set)
-          .map((ev) => `<option value="${escAttr(ev)}">${esc(ev)}</option>`)
-          .join('');
-      if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
-    }
-
-    function toggleCustomDates() {
-      const isCustom = document.getElementById('dash-period').value === 'CUSTOM';
-      document.getElementById('custom-range-box').classList.toggle('hidden', !isCustom);
-      renderDashboard();
-    }
-
-    function resetFilters() {
-      document.getElementById('dash-report-type').value = 'RECORDS';
-      document.getElementById('dash-event').value = 'ALL';
-      document.getElementById('dash-member').value = '';
-      document.getElementById('dash-period').value = 'ALL';
-      document.getElementById('date-from').value = '';
-      document.getElementById('date-to').value = '';
-      document.getElementById('custom-range-box').classList.add('hidden');
-      renderDashboard();
-    }
-
-    function filteredData() {
-      const ev = document.getElementById('dash-event').value;
-      const q = document.getElementById('dash-member').value.trim().toLowerCase();
-      const period = document.getElementById('dash-period').value;
-      const from = document.getElementById('date-from').value;
-      const to = document.getElementById('date-to').value;
-      const yr = String(new Date().getFullYear());
-
-      return records.filter((r) => {
-        if (ev !== 'ALL' && r.event !== ev) return false;
-        if (q) {
-          const mId = (r.memberId || '').toLowerCase().includes(q);
-          const mName = (r.memberName || '').toLowerCase().includes(q);
-          const mVil = (r.village || '').toLowerCase().includes(q);
-          if (!mId && !mName && !mVil) return false;
+    async function deleteAttendance(memberId, eventName, dateISO, memberName) {
+      if (SHEET_WEBAPP_URL) {
+        try {
+          const res = await fetch(SHEET_WEBAPP_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'delete',
+              memberId,
+              event: eventName,
+              dateISO,
+            }),
+          });
+          const data = await res.json();
+          if (!data || !data.ok) {
+            showPopup({
+              ok: false,
+              tag: 'Delete Failed',
+              name: memberName || memberId,
+              id: memberId,
+              event: eventName,
+              meta: (data && data.error) || 'Could not remove from sheet',
+            });
+            return;
+          }
+        } catch (err) {
+          showPopup({
+            ok: false,
+            tag: 'Sync Failed',
+            name: memberName || memberId,
+            id: memberId,
+            event: eventName,
+            meta: err.message || 'Check Web App URL & access',
+          });
+          return;
         }
-        if (period === 'YEAR' && !(r.dateISO || '').startsWith(`${yr}-`)) return false;
-        if (period === 'CUSTOM') {
-          if (from && (r.dateISO || '') < from) return false;
-          if (to && (r.dateISO || '') > to) return false;
-        }
-        return true;
+      }
+
+      records = records.filter(
+        (r) => !(r.memberId === memberId && r.event === eventName && (!dateISO || r.dateISO === dateISO))
+      );
+      saveRecords();
+      renderLiveLog();
+      populateEvents();
+      renderDashboard();
+
+      showPopup({
+        ok: true,
+        tag: 'Deleted',
+        name: memberName || memberId,
+        id: memberId,
+        event: eventName,
+        meta: 'Removed from Event Log',
       });
     }
 
@@ -1150,7 +1159,6 @@
       renderLiveLog();
       populateEvents();
       renderDashboard();
-
       showPopup({
         ok: true,
         tag: 'Checked In',
@@ -1158,6 +1166,63 @@
         id: memberId,
         event: activeEvent,
         meta: tStr,
+      });
+    }
+
+    function populateEvents() {
+      const select = document.getElementById('dash-event');
+      if (!select) return;
+      const current = select.value || 'ALL';
+      const uniqueEvents = [...new Set([activeEvent, ...records.map((r) => r.event)].filter(Boolean))];
+      select.innerHTML =
+        `<option value="ALL">All Events</option>` +
+        uniqueEvents.map((ev) => `<option value="${escAttr(ev)}">${esc(ev)}</option>`).join('');
+      if ([...select.options].some((o) => o.value === current)) {
+        select.value = current;
+      }
+    }
+
+    function toggleCustomDates() {
+      const period = document.getElementById('dash-period').value;
+      const box = document.getElementById('custom-range-box');
+      if (box) box.classList.toggle('hidden', period !== 'CUSTOM');
+      renderDashboard();
+    }
+
+    function resetFilters() {
+      document.getElementById('dash-report-type').value = 'RECORDS';
+      document.getElementById('dash-event').value = 'ALL';
+      document.getElementById('dash-member').value = '';
+      document.getElementById('dash-period').value = 'ALL';
+      document.getElementById('date-from').value = '';
+      document.getElementById('date-to').value = '';
+      toggleCustomDates();
+    }
+
+    function filteredData() {
+      const eventFilter = document.getElementById('dash-event').value;
+      const memberQuery = document.getElementById('dash-member').value.trim().toLowerCase();
+      const period = document.getElementById('dash-period').value;
+      const fromDate = document.getElementById('date-from').value;
+      const toDate = document.getElementById('date-to').value;
+      const currentYear = String(new Date().getFullYear());
+
+      return records.filter((r) => {
+        if (eventFilter !== 'ALL' && r.event !== eventFilter) return false;
+        if (memberQuery) {
+          const hitId = String(r.memberId || '').toLowerCase().includes(memberQuery);
+          const hitName = String(r.memberName || '').toLowerCase().includes(memberQuery);
+          const hitVillage = String(r.village || '').toLowerCase().includes(memberQuery);
+          if (!hitId && !hitName && !hitVillage) return false;
+        }
+        if (period === 'YEAR' && !String(r.dateISO || '').startsWith(`${currentYear}-`)) {
+          return false;
+        }
+        if (period === 'CUSTOM') {
+          if (fromDate && r.dateISO < fromDate) return false;
+          if (toDate && r.dateISO > toDate) return false;
+        }
+        return true;
       });
     }
 
@@ -1399,26 +1464,6 @@
       }
     }
 
-    // GOOGLE SHEET URL MODAL
-    function openSheetModal() {
-      document.getElementById('sheet-url-input').value = SHEET_WEBAPP_URL;
-      const modal = document.getElementById('sheet-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeSheetModal() {
-      const modal = document.getElementById('sheet-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    async function saveSheetUrl() {
-      closeSheetModal();
-      await fetchSheetData();
-      syncSheetDot();
-    }
-
     async function fetchSheetData() {
       if (!SHEET_WEBAPP_URL) return;
       try {
@@ -1447,13 +1492,6 @@
       } catch (e) {}
     }
 
-    function syncSheetDot() {
-      const dot = document.getElementById('sheet-indicator');
-      dot.className = SHEET_WEBAPP_URL
-        ? 'w-2 h-2 rounded-full bg-[#0F766E] absolute top-1.5 right-1.5'
-        : 'w-2 h-2 rounded-full bg-slate-300 absolute top-1.5 right-1.5';
-    }
-
     function esc(s) {
       return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
@@ -1470,7 +1508,6 @@
         .join('');
 
       syncEventUI();
-      syncSheetDot();
       renderLiveLog();
       populateEvents();
       renderDashboard();
@@ -1492,14 +1529,14 @@
       bcInput.addEventListener('input', () => {
         clearTimeout(timer);
         const v = bcInput.value.trim().toUpperCase();
-        if (v.length >= 6) {
+        if (v.length >= 5) {
           timer = setTimeout(() => {
             const cur = bcInput.value.trim().toUpperCase();
-            if (cur.length >= 6) {
+            if (cur.length >= 5) {
               bcInput.value = '';
               checkIn(cur, 'Barcode');
             }
-          }, 240);
+          }, 120);
         }
       });
 
@@ -1512,7 +1549,7 @@
 
       document.addEventListener('click', (e) => {
         const onCheckin = !document.getElementById('view-checkin').classList.contains('hidden');
-        const hitControl = e.target.closest('input, select, button, #popup-modal, #sample-modal, #sheet-modal');
+        const hitControl = e.target.closest('input, select, button, #popup-modal, #sample-modal');
         if (onCheckin && !hitControl) bcInput.focus();
       });
 
